@@ -78,8 +78,6 @@ async function HandleSelection(editor: vscode.TextEditor, callback: (searchData:
         return;
     }
 
-    console.log(`[DEBUG] ${unitFile} -> ${srcmlFile}`);
-
     const visited = new Set<string>();
     // array of distinct variables that occur within a multi-line selection
     const names = extractNames(unitFile, srcmlFile).filter( (name) => {
@@ -96,8 +94,6 @@ async function HandleSelection(editor: vscode.TextEditor, callback: (searchData:
         visited.add(name.name); // mark name as visited
         return true;
     } );
-
-    console.log(names);
 
     // send find signal to each potential slice within the selection
     for (const v of names) {
@@ -235,10 +231,12 @@ export function activate(context: vscode.ExtensionContext) {
         }
 
         const sel = editor.selection;
-        const isEmpty = sel.isEmpty;
-        const isMultiLine = sel.start.line !== sel.end.line;
-
         const text = editor.document.getText(sel);
+        
+        const isEmpty = sel.isEmpty;
+        const wordCount = text.match(/\w+/g)?.length ?? 0;
+        const isMultiLine = sel.start.line !== sel.end.line || wordCount > 1;
+
         const isWordSelection = !isEmpty && !isMultiLine && /^\w+$/.test(text);
 
         vscode.commands.executeCommand('setContext', 'slice-inspector.isWordSelection', isWordSelection);
@@ -350,7 +348,6 @@ export function activate(context: vscode.ExtensionContext) {
                 await SlicePanel.ComputeSlices( targets );
             }
 
-            console.log("[DEBUG]");
             await HandleSelection(editor, (data) => SlicePanel.FindSlice(data));
         }
     );

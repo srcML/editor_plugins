@@ -380,8 +380,6 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
      * @returns slice profile
      */
     private async FindSliceFromSline(name:string, file:string, sline: [Number,Number]) {
-        console.log(`[DEBUG] ${name} ${sline[0]}:${sline[1]} -> ${file}`);
-        
         const t_sline = `${sline?.[0]}:${sline?.[1]}`;
         const sp = this.slices.find(s => {
             if (s.sliceData.name === name) {
