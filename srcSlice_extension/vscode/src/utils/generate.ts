@@ -102,7 +102,7 @@ export async function srcML(
     try {
         const rstring = randomString();
         
-        const tmpBase = `/tmp/srcslice_extension/${rstring}`;
+        const tmpBase = `/tmp/slice_inspector/${rstring}`;
         backupPath = tmpBase;
 
         // create new directory we are copying targets to
@@ -134,7 +134,7 @@ export async function srcML(
             );
         }
 
-        const outfile = `/tmp/srcslice_extension/${rstring}.xml`;
+        const outfile = `/tmp/slice_inspector/${rstring}.xml`;
 
         await new Promise<void>((resolve, reject) => {
             // create srcML archive the tmp area where we copied target files
@@ -144,6 +144,7 @@ export async function srcML(
             // error occured
             process.on("error", (err) => {
                 vscode.window.setStatusBarMessage('Error occured running srcML!');
+                console.error(`Error: ${err.message}`);
                 reject(new Error('Error occured running srcML!'));
                 return [false,["",""],""];
             });
@@ -155,6 +156,7 @@ export async function srcML(
                     resolve();
                 } else {
                     vscode.window.setStatusBarMessage('srcML failed!');
+                    console.error(`Failed with code: ${code}`);
                     reject(new Error('srcML failed!'));
                     return [false,["",""],""];
                 }
@@ -285,7 +287,9 @@ export async function srcSlice(srcMLInput: string): Promise<[boolean, string]> {
         proc.stderr.on('data', (data) => {});
 
         proc.on('error', (err) => {
-            reject(err);
+            vscode.window.setStatusBarMessage('Error occured running srcSlice!');
+            console.error(`Error: ${err.message}`);
+            reject(new Error('Error occured running srcSlice!'));
             return [false, ""];
         });
 
@@ -293,7 +297,9 @@ export async function srcSlice(srcMLInput: string): Promise<[boolean, string]> {
             if (code === 0) {
                 resolve();
             } else {
-                reject(new Error(`srcSlice failed with exit code ${code}`));
+                vscode.window.setStatusBarMessage('srcSlice failed!');
+                console.error(`Failed with code: ${code}`);
+                reject(new Error('srcSlice failed!'));
                 return [false, ""];
             }
         });

@@ -39,7 +39,7 @@ function extractNames(filename: string, srcmlFile: string) {
     // all <name> elements not directly under <call>
     const nodes = select(
         `//src:unit[@filename="${filename}"]//src:name[parent::src:expr or parent::src:decl]`,
-        doc
+        doc as unknown as Node
     ) as Node[];
 
     return nodes.map(node => {
