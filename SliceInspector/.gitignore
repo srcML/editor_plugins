@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build output
+out/
+dist/
+*.tsbuildinfo
+
+# Packaged extension
+*.vsix
+
+# Test downloads and coverage
+.vscode-test/
+.vscode-test-web/
+coverage/
+
+# Logs
+*.log
+
+# Local Testing files
+test.png
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editor (keep shared debug and task configs)
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# OS files
+.DS_Store
+Thumbs.db
