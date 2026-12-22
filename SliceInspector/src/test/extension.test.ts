@@ -1,15 +1,17 @@
 import * as assert from 'assert';
-
-// You can import and use all API from the 'vscode' module
-// as well as import your extension to test it
 import * as vscode from 'vscode';
-// import * as myExtension from '../../extension';
 
-suite('Extension Test Suite', () => {
-	vscode.window.showInformationMessage('Start all tests.');
+suite('SliceInspector', () => {
+  test('VS Code API is available', () => {
+    assert.ok(vscode.version);
+  });
 
-	test('Sample test', () => {
-		assert.strictEqual(-1, [1, 2, 3].indexOf(5));
-		assert.strictEqual(-1, [1, 2, 3].indexOf(0));
-	});
+  test('extension activates', async () => {
+    const ext = vscode.extensions.all.find(
+      e => e.packageJSON.name === 'slice-inspector'
+    );
+    assert.ok(ext, 'extension not found');
+    await ext.activate();
+    assert.strictEqual(ext.isActive, true);
+  });
 });
