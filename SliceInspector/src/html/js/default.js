@@ -18,12 +18,54 @@ export function SendMessage(data) {
     vscode?.postMessage(data);
 }
 
-const workspaceSliceBtn = document.getElementById('sw-action');
-workspaceSliceBtn?.addEventListener('click', () => {
-    SendMessage({ "command":"sliceWorkspace" });
-});
+function CheckDependencies() {
+    return new Promise(resolve => {
+        window.addEventListener('message', function handler({ data }) {
+            if (data.command !== 'dependencies') return;
+            window.removeEventListener('message', handler);
+            resolve({ srcml: data.srcml, srcslice: data.srcslice });
+        });
+        SendMessage({ command: 'checkDependencies' });
+    });
+}
+const byId = id => document.getElementById(id);
 
-const editorSliceBtn = document.getElementById('se-action');
-editorSliceBtn?.addEventListener('click', () => {
-    SendMessage({ "command":"sliceEditors" });
-});
+function showMissing(name, url) {
+    const p = document.createElement('p');
+    const icon = document.createElement('span');
+    const a = document.createElement('a');
+
+    icon.className = 'codicon codicon-warning';
+    a.href = url;
+    a.textContent = `Install ${name}`;
+
+    p.className = 'missing-item';
+    const text = document.createElement('span');
+    text.append(`${name} was not found. `, a);
+    p.append(icon, text);
+    
+    byId('missing-list').append(p);
+}
+
+async function refresh() {
+    byId('loading').style.display = 'flex';
+    byId('main-content').style.display = 'none';
+    byId('missing-list').replaceChildren(); // clear old warnings
+
+    const { srcml, srcslice } = await CheckDependencies();
+    const ready = srcml && srcslice;
+
+    if (!srcml) showMissing('srcML', 'https://www.srcml.org/#download');
+    if (!srcslice) showMissing('srcSlice', 'https://github.com/srcML/srcSlice');
+
+    byId('ready').style.display = ready ? 'block' : 'none';
+    byId('missing').style.display = ready ? 'none' : 'block';
+    byId('loading').style.display = 'none';
+    byId('main-content').style.display = 'block';
+}
+
+byId('refresh-action').addEventListener('click', refresh);
+byId('sw-action').addEventListener('click', () => SendMessage({ command: 'sliceWorkspace' }));
+byId('se-action').addEventListener('click', () => SendMessage({ command: 'sliceEditors' }));
+
+await refresh();

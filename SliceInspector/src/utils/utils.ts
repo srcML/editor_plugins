@@ -12,7 +12,6 @@ import * as path from 'path';
 
 import { SliceProfile, LinePosition } from "./collections";
 import { createLineRange } from "./generate";
-import { create } from 'domain';
 
 /**
  * Custom Sleep function
