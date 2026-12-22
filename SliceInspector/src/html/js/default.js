@@ -69,3 +69,12 @@ byId('sw-action').addEventListener('click', () => SendMessage({ command: 'sliceW
 byId('se-action').addEventListener('click', () => SendMessage({ command: 'sliceEditors' }));
 
 await refresh();
+
+window.addEventListener('message', ({ data }) => {
+    const slicing = data.command === 'slicing';
+    if (!slicing && data.command !== 'slicing-done') { return; }
+
+    if (slicing) { byId('loading-title').textContent = 'Slicing'; }
+    byId('loading').style.display = slicing ? 'flex' : 'none';
+    byId('main-content').style.display = slicing ? 'none' : 'block';
+});
