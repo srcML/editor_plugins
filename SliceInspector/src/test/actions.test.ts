@@ -42,6 +42,9 @@ suite('Command Actions', () => {
     });
 
     test('extract slices from editor', async () => {
+        // remove previous tabs
+        await vscode.window.tabGroups.close(vscode.window.tabGroups.all);
+        
         // tests run from out/test, fixtures stay in src/test
         const file = path.resolve(__dirname, '../../src/test/fixtures/sample2.cpp');
 

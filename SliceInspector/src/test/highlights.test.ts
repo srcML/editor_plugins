@@ -102,6 +102,69 @@ suite('Highlight Data-Points', () => {
         await vscode.window.tabGroups.close(vscode.window.tabGroups.all);
 
         // tests run from out/test, fixtures stay in src/test
+        const file = path.resolve(__dirname, '../../src/test/fixtures/sample3.cpp');
+
+        const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+        await vscode.window.showTextDocument(doc, { preview: false });
+
+        assert.strictEqual(
+            vscode.window.activeTextEditor?.document.uri.fsPath,
+            doc.uri.fsPath
+        );
+
+        await vscode.commands.executeCommand("slice-inspector.getEditorSlices");
+
+        const panel = api.SlicePanel;
+
+        const slices: SliceProfile[] = panel.GetSlices();
+        assert.strictEqual(slices.length, 5, "Failed to extract profile");
+
+        // slice of abc contains multiple slices (x & z)
+        const profile = slices.find(s => s.getName() === "abc");
+        assert.ok(profile, "Failed to find profile abc");
+
+        const slineRef = profile.slines.at(0);
+        assert.ok(slineRef, "Profile abc does not have slines");
+
+        // console.log("[!] slines of profile abc:", profile.slines);
+
+        const sline: [number, number] = [
+            slineRef[1].line,
+            slineRef[1].column,
+        ];
+        await panel.FindSlice({ name: profile.getName(), sline, file });
+
+        // give editor time to render the highlights
+        await sleep(2000);
+        
+        const highlights = panel.GetProfileVisualizer()?.GetHighlights();
+        assert.ok(highlights, "Failed to Acquire Highlights Map");
+
+        
+        const profileHighlights = highlights.get("#4c9aff75");
+        assert.ok(profileHighlights, "Failed to get Highlight Group");
+        assert.ok(profileHighlights.length > 0, "Highlights must have at least 1 entry");
+        
+        // console.log("[!] highlights of profile abc:", profileHighlights);
+
+        const allFound = [...(profileHighlights ?? [])].every(h => 
+            h.getRanges().every(range =>
+                profile.slines.some(([, start]) =>
+                    start.line - 1 === range.start.line &&
+                    start.column - 1 === range.start.character
+                )
+            )
+        );
+        assert.ok(allFound, "Some highlights are missing");
+
+        await panel.HideSlice({ name: profile.getName(), sline, file });
+    });
+
+    test('compute highlights 3', async () => {
+        // remove previous tabs
+        await vscode.window.tabGroups.close(vscode.window.tabGroups.all);
+
+        // tests run from out/test, fixtures stay in src/test
         const file = path.resolve(__dirname, '../../src/test/fixtures/sample4.c');
 
         const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
@@ -123,8 +186,6 @@ suite('Highlight Data-Points', () => {
         const profile = slices.find(s => s.getName() === "n");
         assert.ok(profile, "Failed to find profile n");
 
-        console.log("[!] slines of profile n:", profile.slines);
-
         const slineRef = profile.slines.at(0);
         assert.ok(slineRef, "Profile n does not have slines");
 
@@ -139,8 +200,6 @@ suite('Highlight Data-Points', () => {
         
         const highlights = panel.GetProfileVisualizer()?.GetHighlights();
         assert.ok(highlights, "Failed to Acquire Highlights Map");
-
-        console.log("[!] highlights of profile n:", highlights);
 
         const profileHighlights = highlights.get("#4c9aff75");
         assert.ok(profileHighlights, "Failed to get Highlight Group");

@@ -10,24 +10,57 @@ import * as assert from 'assert';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-import { srcSlice } from '../utils/generate';
 import { LinePosition, SliceProfile } from '../utils/collections';
-import { readSliceOutput } from '../panel/panel';
+import { SrcSlicePanel } from '../panel/panel';
 
 suite('Parsing srcSlice output', () => {
+    let ext: vscode.Extension<{ SlicePanel: SrcSlicePanel }>;
+    let api: { SlicePanel: SrcSlicePanel };
+
     teardown(async () => {
         await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     });
 
-    test('extract slice profile', async () => {
+    suiteSetup(async () => {
+        const found = vscode.extensions.all.find(
+            e => e.packageJSON.name === 'slice-inspector'
+        );
+        assert.ok(found, 'extension not found');
+        
+        // close previously opened tabs
+        await vscode.window.tabGroups.close(vscode.window.tabGroups.all);
+
+        ext = found;
+        api = await ext.activate();
+
+        await vscode.commands.executeCommand('slice-viewer.focus');
+        await api.SlicePanel.ready;
+    });
+
+    test('can access the slice panel', () => {
+        assert.ok(api.SlicePanel);
+    });
+
+    test('parse slice profile', async () => {
+        // remove previous tabs
+        await vscode.window.tabGroups.close(vscode.window.tabGroups.all);
+
         // tests run from out/test, fixtures stay in src/test
-        const file = path.resolve(__dirname, '../../src/test/fixtures/sample1.cpp.xml');
+        const file = path.resolve(__dirname, '../../src/test/fixtures/sample1.cpp');
 
-        // generate srcSlice output file from srcml file
-        const [success, outFile] = await srcSlice(file);
-        assert.ok(success, 'srcSlice failed');
+        const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+        await vscode.window.showTextDocument(doc, { preview: false });
 
-        const slices: SliceProfile[] = await readSliceOutput(outFile);
+        assert.strictEqual(
+            vscode.window.activeTextEditor?.document.uri.fsPath,
+            doc.uri.fsPath
+        );
+
+        await vscode.commands.executeCommand("slice-inspector.getEditorSlices");
+
+        const panel = api.SlicePanel;
+
+        const slices: SliceProfile[] = panel.GetSlices();
         assert.strictEqual(slices.length, 1, "Failed to extract profile");
 
         // check the parsed slice information
@@ -36,15 +69,16 @@ suite('Parsing srcSlice output', () => {
             assert.ok(profile, "Profile Undefined");
     
             // deepStrictEqual is used for comparing objects
-            assert.deepStrictEqual(profile.getDecl(), [5,9], "Invalid Decl Value");
+            assert.deepStrictEqual(profile.getDecl(), [4,9], "Invalid Decl Value");
 
-            assert.strictEqual(profile.getDisplayString(), "a 5:9", "Invalid Display String");
-            assert.strictEqual(profile.getFile(), "sample1.cpp", "Invalid File String");
+            assert.strictEqual(profile.getDisplayString(), "a 4:9", "Invalid Display String");
+            const fpath = profile.getFile();
+            assert.strictEqual(fpath.substring(fpath.lastIndexOf("/")+1), "sample1.cpp", "Invalid File String");
 
             const expectedSlines = [
                 //   file               startPos                 endPos
-                [ 'sample1.cpp', new LinePosition(5,9), new LinePosition(5,10) ],
-                [ 'sample1.cpp', new LinePosition(6,18), new LinePosition(6,19) ]
+                [ fpath, new LinePosition(4,9), new LinePosition(4,10) ],
+                [ fpath, new LinePosition(5,18), new LinePosition(5,19) ]
             ];
             assert.deepStrictEqual(profile.slines, expectedSlines, "Invalid slines");
         }

@@ -322,6 +322,40 @@ export async function srcSlice(srcMLInput: string): Promise<[boolean, string]> {
 //#############################################################################
 
 /**
+ * Uses the document specified by the uri to find the end position
+ * of the identifier that begins at a given line:column
+ * 
+ * @param uri 
+ * @param line 
+ * @param column 
+ * @returns 
+ */
+async function getEndPosition(
+    uri: vscode.Uri, line: number, column: number
+): Promise<[number, number] | null> {
+    // Load the file in memory only
+    const doc = await vscode.workspace.openTextDocument(uri);
+
+    // VS Code positions are 0-based
+    const startPos = new vscode.Position(line - 1, column - 1);
+
+    const text = doc.getText();
+    let offset = doc.offsetAt(startPos);
+
+    const validChar = /[a-zA-Z0-9_]/;
+
+    while (offset < text.length && validChar.test(text[offset])) {
+        offset++;
+    }
+
+    // Convert offset back to Position
+    const endPos = doc.positionAt(offset);
+
+    // Return 1-based line and column
+    return [endPos.line + 1, endPos.character + 1];
+}
+
+/**
  * Takes Line Position data and converts to vscode.Range
  * for sub-string highlighting
  * 
@@ -342,7 +376,7 @@ export function Pos2Range(start:LinePosition, end:LinePosition): vscode.Range {
  * @param posStr line:col string of where the variable name starts
  * @returns [filename, start of variable name, end of variable name]
  */
-export function createLineRange(name:string, posStr:string): [string, LinePosition, LinePosition] {
+export async function createLineRange(posStr:string): Promise<[string, LinePosition,LinePosition]> {
     if (!posStr) {
         vscode.window.showWarningMessage('Position string not defined');
         return ["", new LinePosition(), new LinePosition()];
@@ -354,9 +388,11 @@ export function createLineRange(name:string, posStr:string): [string, LinePositi
         Number(line), Number(column)
     );
 
-    const endPos:LinePosition = new LinePosition(
-        startPos.line, startPos.column + name.length
+    const uri = vscode.Uri.file(file);
+    const endData = await getEndPosition(
+        uri, startPos.line, startPos.column
     );
+    const endPos:LinePosition = (endData) ? new LinePosition(endData[0], endData[1]) : new LinePosition();
 
     return [file, startPos, endPos];
 }
