@@ -136,7 +136,7 @@ if (vscode) {
         command: 'listener-ready'
     });
 } else {
-    console.error("vscode undefined");
+    console.error("[-] vscode undefined");
 }
 
 /**
@@ -264,7 +264,7 @@ function ShowSelected() {
             color: highLightColor
         });
     } catch (e) {
-        console.error(`[-] ${e}`);
+        console.error(`[-] (ShowSelected)`, e.message);
     }
 }
 

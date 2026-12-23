@@ -142,7 +142,8 @@
         }
     },
     "scripts": {
-        "vscode:prepublish": "npm run compile",
+        "pretest": "npm run compile",
+        "vscode:prepublish": "npm run pretest",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
         "test": "XDG_RUNTIME_DIR=$(mktemp -d) vscode-test",

@@ -254,7 +254,7 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.window.onDidChangeActiveTextEditor(updateSelectionContext)
     );
 
-    let SlicePanel: SrcSlicePanel = new SrcSlicePanel(context);
+    const SlicePanel: SrcSlicePanel = new SrcSlicePanel(context);
 
     // subscribe an event to open the slice-viewer activity panel
     context.subscriptions.push(
@@ -425,6 +425,8 @@ export function activate(context: vscode.ExtensionContext) {
         }
     );
     context.subscriptions.push(filterOff);
+
+    return { SlicePanel };
 }
 
 // This method is called when your extension is deactivated

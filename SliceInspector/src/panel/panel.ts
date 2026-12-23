@@ -71,7 +71,7 @@ async function computeSlices( targets: Array<[string,string]> ): Promise<[boolea
  * @param srcSliceOutput srcSlice output file path
  * @returns Array of slice profiles extracted from srcSlice output file
  */
-async function readSliceOutput(srcSliceOutput:string): Promise<Array<SliceProfile>> {
+export async function readSliceOutput(srcSliceOutput:string): Promise<Array<SliceProfile>> {
     try {
         const fileContent = fs.readFileSync(srcSliceOutput, 'utf-8');
         const slices = JSON.parse(fileContent);
@@ -108,7 +108,7 @@ async function readSliceOutput(srcSliceOutput:string): Promise<Array<SliceProfil
             return [];
         }
     } catch (err) {
-        console.error(`[-] Error: ${err}`);
+        console.error("[-] (readSliceOutput)", err);
         return [];
     }
 }
@@ -120,6 +120,11 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
     private panel: vscode.WebviewView|undefined;
     private ctx: vscode.ExtensionContext;
     private panelActive: boolean = false;
+
+    private panelReady!: () => void;
+    public readonly ready = new Promise<void>(resolve => {
+        this.panelReady = resolve;
+    });
 
     private visualizer:Visualizer|undefined;
     private walker:ProfileWalker = new ProfileWalker();
@@ -158,6 +163,8 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
             },
             undefined
         );
+        
+        this.panelReady();
     };
 
     constructor(context: vscode.ExtensionContext) {
@@ -192,8 +199,6 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
             
             await this.visualizer?.RemoveSliceMarkup(color);
             await this.visualizer?.RenderBackgrounds();
-
-            console.log(`[!] Remove Highlight for -> ${data.sliceId}`);
 
             // remove profile from walker
             this.walker.popProfile(this.slices.find(s => s.sliceId === data.sliceId));
@@ -232,7 +237,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
             const [srcml, srcslice] = await checkDependencies();
             this.panel?.webview.postMessage({ command: 'dependencies', srcml, srcslice });
         } else {
-            console.error(`Unknown Command: ${data.command}`);
+            console.error(`[-] Unknown Command: ${data.command}`);
         }
     }
 
@@ -275,7 +280,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
      */
     async Reload() {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (Reload) Webview Panel not defined");
             return;
         }
 
@@ -413,7 +418,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
     private UpdateWalker(sp: SliceProfile, sline: [number, number] | undefined = undefined) {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (UpdateWalker) Webview Panel not defined");
             return;
         }
 
@@ -435,7 +440,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
     async FindSlice(data: SliceSearch) {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (FindSlice) Webview Panel not defined");
             return;
         }
 
@@ -468,7 +473,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
     async HideSlice(data: SliceSearch) {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (HideSlice) Webview Panel not defined");
             return;
         }
 
@@ -500,11 +505,14 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
     }
 
     HasProfiles() { return this.slices.length > 0; }
+    GetSlices() { return this.slices; }
+    
     GetProfileWalker() { return this.walker; }
+    GetProfileVisualizer() { return this.visualizer; }
 
     RefreshVisuals() {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (RefreshVisuals) Webview Panel not defined");
             return;
         }
 

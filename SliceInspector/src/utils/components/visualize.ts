@@ -18,6 +18,7 @@ export default class Visualizer {
     private ctx: vscode.ExtensionContext;
 
     private sliceColors: Map<string, Array<HighLight>> = new Map<string, Array<HighLight>>();
+    GetHighlights() { return this.sliceColors; }
 
     private lineGroups: Map<vscode.TextEditor, Set<number>> = new Map<vscode.TextEditor, Set<number>>();
     private lineBackgrounds: Map<vscode.TextEditor, HighLight> = new Map<vscode.TextEditor, HighLight>();
@@ -128,7 +129,7 @@ export default class Visualizer {
         if (!colorPresent) {
             await this.ApplySliceMarkup(highLightColor, slice);
         } else {
-            console.log("[!] Reapplying Highlights");
+            console.log("[!] Reapplying Highlights:", highLightColor);
             const sliceHighLights = this.sliceColors.get(highLightColor);
             sliceHighLights?.forEach(highLight => {
                 vscode.window.visibleTextEditors.forEach(async (editor) => {
@@ -206,12 +207,15 @@ export default class Visualizer {
                         const t_editor = await vscode.window.showTextDocument(readOnlyEditor.textDoc, { preview: false, preserveFocus: true });
                         t_editor.setDecorations(dec, ranges);
                         highLight.setRecentEditor(t_editor);
+                    } else {
+                        console.log("[-] (ApplySliceMarkup) Failed to find read-only editor");
                     }
                 } catch (e) {
-                    console.error(`[VISUALIZE] ${e}`);
+                    console.error(`[-] [VISUALIZE] ${e}`);
                 }
                 
                 // save reference to ranges to be used if reapplication is needed
+                console.log("[~] (ApplySliceMarkup) ranges applied");
                 highLight.setRanges(ranges);
             }
 

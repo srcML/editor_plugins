@@ -175,7 +175,7 @@ export async function generateSlines(profile:SliceProfile): Promise<Array<[strin
         
         // convert array of strings into acceptable format
         for (const line of sortedLines) {
-            slines.push( await createLineRange(line) );
+            slines.push( createLineRange(profile.getName(), line) );
         }
     }
     return slines;

@@ -1,3 +1,11 @@
+/**
+SPDX-License-Identifier: GPL-3.0-only
+
+@file extension.test.ts
+
+@copyright Copyright (C) 2013-2024 srcML, LLC. (www.srcML.org)
+*/
+
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 

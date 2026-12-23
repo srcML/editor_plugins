@@ -56,8 +56,6 @@ export class SliceProfile {
 
         this.stepOvers = await generateStepOvers(this.slines);
 
-        console.log(this.stepOvers);
-
         // establish the list of files the slice is contained within
         // respective to the vscode.editor
         for (const sline of this.slines) {
@@ -135,6 +133,12 @@ export class SliceProfile {
         const column = components[2];
         return [Number(line), Number(column)];
     }
+
+    /**
+     * 
+     * @returns profile's variable name
+     */
+    getName(): string { return this.sliceData.name; }
 };
 
 /**
