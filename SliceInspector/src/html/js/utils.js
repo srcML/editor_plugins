@@ -99,12 +99,12 @@ if (vscode) {
                 const sliceList = document.getElementById('slice-list');
                 const items = Array.from(sliceList.querySelectorAll('[role="slice"]'));
 
-                if (!sliceList || !items) return;
+                if (!sliceList || !items) { return; }
 
                 // update the filter button appearance
                 const profileFilterBtn = document.getElementById('profile-filter');
                 const btnIcon = profileFilterBtn.children.item(0);
-                if (!btnIcon) return;
+                if (!btnIcon) { return; }
                 
                 if (!msg.showAll) {
                     btnIcon.classList.remove("codicon-filter");
@@ -219,7 +219,7 @@ function FindUnusedColor() {
  */
 function AddSelected(sliceId) {
     // check if sliceId is already in selectedProfiles
-    if (selectedProfiles.find(s => { return s[0] === sliceId})) return;
+    if (selectedProfiles.find(s => { return s[0] === sliceId; })) { return; }
 
     // push the new entry using the unused color
     const color = FindUnusedColor();
@@ -236,17 +236,17 @@ function AddSelected(sliceId) {
  * @returns 
  */
 function ToggleEntry(entry) {
-    if (!entry) return;
+    if (!entry) { return; }
     entry.style.display = '';
 }
 
 function ShowSelected() {
     try {
-        if (!selectedProfiles) return;
-        if (selectedProfiles.length === 0) return;
+        if (!selectedProfiles) { return; }
+        if (selectedProfiles.length === 0) { return; }
 
         const [sliceid, color] = selectedProfiles.at(selectedProfiles.length-1);
-        if (!sliceid || !color) return;
+        if (!sliceid || !color) { return; }
 
         const li = document.querySelector(
             `#slice-list li[data-profile="${CSS.escape(sliceid)}"]`
@@ -272,7 +272,7 @@ let unselected = undefined;
 export function SelectSlice(sliceId, ctrlDown) {
     // pop helper method
     const PopItem = (t) => {
-        const i = selectedProfiles.findIndex(s => { return s === t});
+        const i = selectedProfiles.findIndex(s => { return s === t; });
         if (i !== -1) {
             selectedProfiles.splice(i, 1);
         }
@@ -287,7 +287,7 @@ export function SelectSlice(sliceId, ctrlDown) {
      * @return newly unselected profile or undefined
      */
     const UnselectItem = (t) => {
-        if (!t) return undefined;
+        if (!t) { return undefined; }
         const [ sliceid, sliceColor ] = t;
 
         console.log(`UNSELECTING -> ${sliceid}`);
@@ -308,7 +308,7 @@ export function SelectSlice(sliceId, ctrlDown) {
      * @param {*} t profile swap target
      */
     const SwapColors = (t) => {
-        if (!unselected) return;
+        if (!unselected) { return; }
 
         // keep a copy of the color of the unselected item to apply to its swap target
         const tmpColor = unselected[1];
@@ -316,15 +316,15 @@ export function SelectSlice(sliceId, ctrlDown) {
         // change the values of the elements directly
         unselected[1] = t[1];
 
-        const targetIndex = selectedProfiles.findIndex(s => { return s === t});
+        const targetIndex = selectedProfiles.findIndex(s => { return s === t; });
         selectedProfiles[targetIndex][1] = tmpColor;
 
         // refresh the state to ensure all changes
         // are displayed on the extension side
         HighlightSelected();
-    }
+    };
 
-    const target = selectedProfiles.find(s => { return s[0] === sliceId });
+    const target = selectedProfiles.find(s => { return s[0] === sliceId; });
     if (unselected) {
         if (selectedProfiles.includes(target)) {
             if (ctrlDown) {
@@ -374,15 +374,13 @@ export function GetLastOccurrance() {
 }
 
 export function ManageEntries(entries, isVisible) {
-    if (!entries) return;
+    if (!entries) { return; }
     entries.forEach(li => {
         const circle = li.querySelector("svg circle");
         const fillColor = circle?.getAttribute("fill");
 
         // keep selected profiles visible
-        if (circle && fillColor !== unselectedColor) {
-            return;
-        }
+        if (circle && fillColor !== unselectedColor) { return; }
 
         li.style.display = isVisible ? '' : 'none';
     });
@@ -391,7 +389,7 @@ export function ManageEntries(entries, isVisible) {
 export function RefreshVisuals() {
     console.log(`[!] Signaling Visualizer to Refresh`);
     SendMessage({ command: 'refreshVisuals' });
-    setTimeout(() => { HighlightSelected() }, 100);
+    setTimeout(() => { HighlightSelected(); }, 100);
 }
 
 byId('sw-action').addEventListener('click', () => SendMessage({ command: 'sliceWorkspace' }));

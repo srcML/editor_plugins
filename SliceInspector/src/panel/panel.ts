@@ -188,7 +188,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
             const slice:SliceProfile|undefined = this.slices.find(sp => {
                 return sp.sliceId === sliceId;
             });
-            if (!slice) return;
+            if (!slice) { return; }
 
             this.UpdateWalker(slice);
 
@@ -202,7 +202,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
             // remove profile from walker
             this.walker.popProfile(this.slices.find(s => s.sliceId === data.sliceId));
-            if (this.walker.activeCount() > 0) return;
+            if (this.walker.activeCount() > 0) { return; }
 
             // hide the walker visual in the webview panel
             this.panel?.webview.postMessage({
@@ -251,7 +251,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
         try {
             const [result, , srcSliceOutput] = await computeSlices(targets);
-            if (!result) return;
+            if (!result) { return; }
 
             vscode.window.setStatusBarMessage('parsing slices');
             this.slices = await readSliceOutput(srcSliceOutput);
@@ -425,7 +425,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
         this.walker.setPanel(this.panel);
         this.walker.pushProfile(sp, sline);
         
-        if (!sline) sline = sp.getDecl();
+        if (!sline) { sline = sp.getDecl(); }
 
         const targetString = `${sp.sliceData.name} ${sline[0]}:${sline[1]} ${sp.identifier}`;
         console.log(`[*] Find Target String -> ${targetString}`);
@@ -445,8 +445,8 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
         }
 
         const { name, sline, file } = data;
-        if (!sline) return;
-        if (this.slices.length === 0) return;
+        if (!sline) { return; }
+        if (this.slices.length === 0) { return; }
 
         const sp = await this.FindSliceFromSline(name, file, sline);
         if (!sp) {
@@ -478,11 +478,11 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
         }
 
         const { name, sline, file } = data;
-        if (!sline) return;
-        if (this.slices.length === 0) return;
+        if (!sline) { return; }
+        if (this.slices.length === 0) { return; }
 
         const sp = await this.FindSliceFromSline(name, file, sline);
-        if (!sp) return;
+        if (!sp) { return; }
 
         console.log(`Hiding Slice Id -> ${sp.sliceId}`);
 
@@ -500,7 +500,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
     }
 
     async SendEditNotify() {
-        if (this.slices.length === 0) return;
+        if (this.slices.length === 0) { return; }
         await this.visualizer?.SendEditNotify();
     }
 

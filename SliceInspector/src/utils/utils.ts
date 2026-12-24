@@ -84,7 +84,7 @@ export async function generateSlines(profile:SliceProfile): Promise<Array<[strin
                 if (lineFile === invokeFile) {
                     if (Number(lineNum) > Number(invokeLine)) {
                         return true;
-                    } else if (Number(lineNum) == Number(invokeLine)) {
+                    } else if (Number(lineNum) === Number(invokeLine)) {
                         return Number(colNum) > Number(invokeCol);
                     }
                 }
@@ -102,7 +102,7 @@ export async function generateSlines(profile:SliceProfile): Promise<Array<[strin
 
         const insertCallLines = (invokeLine: string) => {
             const func = profile.sliceData.calls.find(c => c.invoke === invokeLine);
-            if (!func) return [];
+            if (!func) { return []; }
             
             const call_sline_start = profile.sliceData.use.find(line => {
                 const [lineFile, lineNum] = line.split(':');
@@ -110,7 +110,7 @@ export async function generateSlines(profile:SliceProfile): Promise<Array<[strin
                 return lineFile === funcFile && Number(lineNum) >= Number(funcLine);
             });
             
-            if (!call_sline_start) return [];
+            if (!call_sline_start) { return []; }
 
             // collect a list of slines between a given start and end
             const findLines = (start: string) => {
@@ -160,7 +160,7 @@ export async function generateSlines(profile:SliceProfile): Promise<Array<[strin
             if (line === profile.sliceData.decl) {
                 insert = true;
             }
-            if (!insert) continue;
+            if (!insert) { continue; }
             sortedLines.push(line);
 
             const callLine = callMap.get(line);
@@ -192,17 +192,17 @@ export async function generateLines(profile:SliceProfile): Promise<Set<[string,n
     if (profile) {
         const { use, definition } = profile.sliceData;
         for (const item of use) {
-            if (!item) continue;
+            if (!item) { continue; }
             
             const [file, line, column] = item.split(":");
-            if (line) lines.add([file, Number(line)]);
+            if (line) { lines.add([file, Number(line)]); }
         }
 
         for (const item of definition) {
-            if (!item) continue;
+            if (!item) { continue; }
 
             const [file, line, column] = item.split(":");
-            if (line) lines.add([file, Number(line)]);
+            if (line) { lines.add([file, Number(line)]); }
         }
     }
     
@@ -216,7 +216,7 @@ export async function generateLines(profile:SliceProfile): Promise<Set<[string,n
  * @returns if a the fsPath of an active editor is within the contained file listing of a slice
  */
 export function canApplyHighLight(slice:SliceProfile, data: string|vscode.TextEditor): boolean {
-    if (!slice) return false;
+    if (!slice) { return false; }
     const tabFilePath = (typeof data === "string") ? data : data.document.uri.fsPath;
     return slice.containedFiles.has(tabFilePath);
 }
@@ -240,7 +240,7 @@ export async function generateIdentifiers(
             return profile.sliceId === sliceId;
         });
 
-        if (profileIndex === -1) continue;
+        if (profileIndex === -1) { continue; }
 
         indices.push(profileIndex);
 
@@ -254,7 +254,7 @@ export async function generateIdentifiers(
         const fullPath:string = profile.getFile();
 
         const length = fullPath.length - identifier.length;
-        if (length <= 0) return identifier;
+        if (length <= 0) { return identifier; }
 
         const unusedPath = fullPath.slice(0, length);
         const parentDir = path.basename(unusedPath);
@@ -265,8 +265,8 @@ export async function generateIdentifiers(
     const checkIdentifiers = async () => {
         for (let i = 0; i < identifiers.length; ++i) {
             for (let k = 0; k < identifiers.length; ++k) {
-                if (i === k) continue;
-                if (profiles[indices[i]].getFileHash() === profiles[indices[k]].getFileHash()) continue;
+                if (i === k) { continue; }
+                if (profiles[indices[i]].getFileHash() === profiles[indices[k]].getFileHash()) { continue; }
 
                 // if identifiers i and k are the same but the profiles have different file-hashes
                 // theyre not unique and need dirname prepended to make them distinct
@@ -308,9 +308,9 @@ export async function generateIdentifiers(
  */
 export function fetchEditorFromDoc(doc: vscode.TextDocument|undefined): vscode.TextEditor | undefined {
     console.log(`[!] doc: ${doc?.uri.toString()}`);
-    if (!doc) return;
+    if (!doc) { return; }
     return vscode.window.visibleTextEditors.find(editor => {
-        console.log(` |___ ${editor.document.uri.toString()}`)
+        console.log(` |___ ${editor.document.uri.toString()}`);
         return editor.document === doc;
     });
 };
@@ -321,7 +321,7 @@ export function fetchEditorFromDoc(doc: vscode.TextDocument|undefined): vscode.T
  * @returns associated vscode.TextEditor if one exists otherwise undefined
  */
 export function fetchEditorFromPath(p: string|undefined): vscode.TextEditor | undefined {
-    if (!p) return;
+    if (!p) { return; }
     return vscode.window.visibleTextEditors.find(editor => {
         return editor.document.uri.fsPath === p;
     });
@@ -335,7 +335,7 @@ export function fetchEditorFromPath(p: string|undefined): vscode.TextEditor | un
 export function isInTabs(t_uri: vscode.Uri): boolean {
     for (const group of vscode.window.tabGroups.all) {
         for (const tab of group.tabs) {
-            if (!(tab.input instanceof vscode.TabInputText)) continue;
+            if (!(tab.input instanceof vscode.TabInputText)) { continue; }
 
             const tabUri = (tab.input as vscode.TabInputText).uri;
             if (tabUri.toString() === t_uri.toString()) {

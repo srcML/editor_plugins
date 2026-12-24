@@ -186,7 +186,7 @@ export async function getFileHash(
         });
 
         function findUnit(unit: any): string | null {
-            if (!unit) return null;
+            if (!unit) { return null; }
 
             // if the unit tag contains attributes
             // look into the values
@@ -204,7 +204,7 @@ export async function getFileHash(
                 if (Array.isArray(unit.unit)) {
                     for (const child of unit.unit) {
                         const found = findUnit(child);
-                        if (found) return found;
+                        if (found) { return found; }
                     }
                 } else {
                     return findUnit(unit.unit);
