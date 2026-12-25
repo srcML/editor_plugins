@@ -276,6 +276,7 @@ export function activate(context: vscode.ExtensionContext) {
         async () => {
             const editor = vscode.window.activeTextEditor;
             if (!editor) {
+                vscode.window.showErrorMessage("No Editors are Active!");
                 return;
             }
 
@@ -290,11 +291,6 @@ export function activate(context: vscode.ExtensionContext) {
 
     let getAllSlices = vscode.commands.registerCommand("slice-inspector.getAllSlices",
         async () => {
-            const editor = vscode.window.activeTextEditor;
-            if (!editor) {
-                return;
-            }
-
             // gets the absolute file paths all files in the workspace
             let targets: Array<[string,string]> = await getWorkspaceTargets();
             
