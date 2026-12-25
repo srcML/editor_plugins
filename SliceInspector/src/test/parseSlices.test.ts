@@ -56,6 +56,7 @@ suite('Parsing srcSlice output', () => {
             doc.uri.fsPath
         );
 
+        // needed because we may've sliced a different file in a previous test
         await vscode.commands.executeCommand("slice-inspector.getEditorSlices");
 
         const panel = api.SlicePanel;

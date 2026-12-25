@@ -73,6 +73,7 @@ suite('Highlight Data-Points', () => {
             slineRef[1].column,
         ];
         await panel.FindSlice({ name: profile.getName(), sline, file });
+        await vscode.commands.executeCommand("slice-inspector.refreshVisuals");
 
         // give editor time to render the highlights
         await sleep(2000);
@@ -133,6 +134,7 @@ suite('Highlight Data-Points', () => {
             slineRef[1].column,
         ];
         await panel.FindSlice({ name: profile.getName(), sline, file });
+        await vscode.commands.executeCommand("slice-inspector.refreshVisuals");
 
         // give editor time to render the highlights
         await sleep(2000);
@@ -194,6 +196,7 @@ suite('Highlight Data-Points', () => {
             slineRef[1].column,
         ];
         await panel.FindSlice({ name: profile.getName(), sline, file });
+        await vscode.commands.executeCommand("slice-inspector.refreshVisuals");
 
         // give editor time to render the highlights
         await sleep(2000);
