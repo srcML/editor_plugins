@@ -66,6 +66,25 @@ async function computeSlices( targets: Array<[string,string]> ): Promise<[boolea
     }
 }
 
+async function showJsonError(file: string, content: string, err: SyntaxError) {
+    const choice = await vscode.window.showErrorMessage(
+        'Slice output is not valid JSON.',
+        'Open File'
+    );
+    if (choice !== 'Open File') { return; }
+
+    const doc = await vscode.workspace.openTextDocument(file);
+    const match = err.message.match(/position (\d+)/);
+    const offset = match
+        ? Number(match[1])
+        : err.message.includes('end of JSON') ? content.length : 0;
+    const position = doc.positionAt(offset);
+
+    await vscode.window.showTextDocument(doc, {
+        selection: new vscode.Range(position, position),
+    });
+}
+
 /**
  * Extracts Slice Profiles from srcSlice output file
  * @param srcSliceOutput srcSlice output file path
@@ -74,7 +93,16 @@ async function computeSlices( targets: Array<[string,string]> ): Promise<[boolea
 export async function readSliceOutput(srcSliceOutput:string): Promise<Array<SliceProfile>> {
     try {
         const fileContent = fs.readFileSync(srcSliceOutput, 'utf-8');
-        const slices = JSON.parse(fileContent);
+        
+        let slices;
+        try {
+            slices = JSON.parse(fileContent);
+        } catch (err) {
+            console.error('[-] (readSliceOutput|JSON.parse)', err);
+            void showJsonError(srcSliceOutput, fileContent, err as SyntaxError)
+                .catch(e => console.error('[-] (showJsonError)', e));
+            return [];
+        }
         
         if (slices && typeof slices === 'object') {
             let profiles: Array<SliceProfile> = new Array<SliceProfile>();
