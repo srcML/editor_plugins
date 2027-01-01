@@ -1,21 +1,28 @@
 # Slice Inspector
 
-This extension uses [srcSlice](https://github.com/srcML/srcSlice) to calculate the slice of a desired variable and visualize information regarding where it is used through out a system.
+Slice Inspector uses [srcSlice](https://github.com/srcML/srcSlice) to compute forward static program slices
+from files within the active workspace or currently open in the Visual Studio Code editor. The resulting
+slices are parsed and visualized directly within the editor, allowing developers to inspect how selected
+program elements influence other parts of the code. Slice Inspector supports the simultaneous visualization
+of up to five slices and provides basic navigation controls for switching between and inspecting active slices.
 
 ## Install Dependencies
-This is a srcML tool extension, if you do not have srcML installed you must install it.
-You can download the system installer [here](https://www.srcml.org/#download).
-You will also need to install srcSlice, go [here](https://github.com/srcML/srcSlice/tree/develop?tab=readme-ov-file#srcslice) for srcSlice installation instructions.
-Finally you will need to install npm to allow compilation and installation of the extension, go [here](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm) for npm install instructions.
+This is a srcML tool extension built using npm and node, ensure you have the following installed
+
+- [Node & NPM](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)
+- [srcML](https://www.srcml.org/#download)
+- [srcSlice](https://github.com/srcML/srcSlice/tree/develop?tab=readme-ov-file#srcslice)
 
 ## Compile Extension
 If you have npm, srcML, and srcSlice installed on your system do the following
 ```bash
-# creates a .vsix file
-npm install -g @vscode/vsce
-# compile the extension
-vsce package
-# installation
+# Install project dependencies
+npm install
+
+# Package the extension into a .vsix file
+npx @vscode/vsce package
+
+# Install the generated .vsix file
 code --install-extension VSIX_FILE
 ```
 

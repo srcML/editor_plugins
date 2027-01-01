@@ -23,13 +23,21 @@ let profileColors = [
 ];
 const unselectedColor = "#6666667e";
 
+const byId = id => document.getElementById(id);
+
 // webview listens for input from vscode
 if (vscode) {
     window.addEventListener('message', event => {
         const msg = event.data;
         console.log(msg);
         if (msg.command) {
-            if (msg.command === "auto-select") {
+            if (msg.command === "slicing") {
+                byId('loading').style.display = 'flex';
+                byId('main-content').style.display = 'none';
+            } else if (msg.command === "slicing-done") {
+                byId('loading').style.display = 'none';
+                byId('main-content').style.display = '';
+            } else if (msg.command === "auto-select") {
                 // short-cut endpoint to find a slice
                 if (selectedProfiles.length < profileColors.length) {
                     AddSelected(msg.sliceId);
@@ -128,7 +136,7 @@ if (vscode) {
         command: 'listener-ready'
     });
 } else {
-    console.error("vscode undefined")
+    console.error("vscode undefined");
 }
 
 /**
@@ -385,3 +393,6 @@ export function RefreshVisuals() {
     SendMessage({ command: 'refreshVisuals' });
     setTimeout(() => { HighlightSelected() }, 100);
 }
+
+byId('sw-action').addEventListener('click', () => SendMessage({ command: 'sliceWorkspace' }));
+byId('se-action').addEventListener('click', () => SendMessage({ command: 'sliceEditors' }));

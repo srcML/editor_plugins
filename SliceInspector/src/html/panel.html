@@ -11,8 +11,8 @@ SPDX-License-Identifier: GPL-3.0-only
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <!-- vscode exposes its icons vis this css codicon -->
-        <link href="https://unpkg.com/@vscode/codicons/dist/codicon.css" rel="stylesheet" />
+        <!-- vscode exposes its icons via this css codicon -->
+        <link href="{{codicons_uri}}" rel="stylesheet" />
         <style>
             :focus {
                 /* use the theme-based variable for better visuals */
@@ -60,6 +60,13 @@ SPDX-License-Identifier: GPL-3.0-only
                 padding: 10px;
             }
 
+            #main-content {
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+            }
+
             .content {
                 flex: 1;           /* take up ALL remaining space after header */
                 min-height: 0;     /* prevents flex children from overflowing */
@@ -89,17 +96,19 @@ SPDX-License-Identifier: GPL-3.0-only
                 display: none;
 
                 flex-shrink: 0;
-                border-top: 1px solid #ccc; /* adds a line at the top */
+                border-top: 1px solid var(--vscode-panel-border, #ccc);
                 padding: 20px;
             }
             .find-buttons {
                 display: flex;
+                align-items: center;
                 gap: 8px; /* spacing between buttons */
             }
             .panel-btn {
                 width: 24px;
                 height: 24px;
-                
+                flex-shrink: 0;
+
                 border-style: none;
                 color: var(--vscode-editor-foreground, #000);
                 background-color: #00000000;
@@ -129,8 +138,9 @@ SPDX-License-Identifier: GPL-3.0-only
             }
             #find_target_display {
                 display: inline-block;
+                min-width: 0;
                 max-width: 100%;
-                
+
                 overflow-x: auto;
                 overflow-y: hidden;
                 white-space: nowrap;
@@ -138,7 +148,7 @@ SPDX-License-Identifier: GPL-3.0-only
 
             ul {
                 margin: 0;
-                padding: 0px;
+                padding: 0;
             }
 
             ul li {
@@ -154,48 +164,123 @@ SPDX-License-Identifier: GPL-3.0-only
                 margin-right: 6px;
                 vertical-align: middle;
             }
+
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 9px 18px;
+                font-size: 14px;
+                font-weight: 500;
+                border-radius: 8px;
+                border: 1px solid transparent;
+                cursor: pointer;
+                letter-spacing: 0.01em;
+                transition: background 0.15s, border-color 0.15s, transform 0.1s;
+            }
+
+            .btn:active {
+                transform: scale(0.97);
+            }
+
+            .btn-ghost {
+                background: var(--vscode-button-secondaryBackground);
+                color: var(--vscode-button-secondaryForeground);
+                border-color: var(--vscode-button-border, transparent);
+            }
+
+            .btn-ghost:hover {
+                background: var(--vscode-button-secondaryHoverBackground);
+            }
+
+            .btn-group {
+                display: flex;
+                flex-shrink: 0;
+                gap: 6px;
+                margin: 0 20px 14px;
+            }
+
+            @media (max-width: 768px) {
+                .btn-group {
+                    flex-direction: column;
+                }
+            }
+
+            #loading {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 12px;
+                padding: 24px;
+            }
+            #loading h1 {
+                margin: 0;
+                font-size: 1.2rem;
+            }
+            .spinner {
+                width: 32px;
+                height: 32px;
+                border: 4px solid var(--vscode-editorWidget-border, #8884);
+                border-top-color: var(--vscode-progressBar-background, #0e70c0);
+                border-radius: 50%;
+                animation: spin 0.8s linear infinite;
+            }
+            @keyframes spin {
+                to { transform: rotate(360deg); }
+            }
         </style>
     </head>
 
     <body>
-        <div class="panel-header">
-            <h2>Slice Profiles</h2>
-            
-            <div class="panel-header-btns">
-                <button id="profile-filter" class="panel-btn">
-                    <span class="codicon codicon-filter" title="Show selected only"></span>
-                </button>
-                <button id="refresh-visuals" class="panel-btn">
-                    <span class="codicon codicon-refresh" title="Refresh Visuals"></span>
-                </button>
-            </div>
+        <div id="loading" role="status" aria-label="Loading" style="display: none;">
+            <h1 id="loading-title">Slicing</h1>
+            <div class="spinner"></div>
         </div>
-        <div class="content">
-            <ul class="profile-list" role="slice-list" tabindex="0" id="slice-list">
-                {{slice_profiles}}
-            </ul>
-            <div id="profile-find" tabindex="0" class="bottom-bar">
-                <div class="find-buttons">
-                    <span id="find_target_display"></span>
 
-                    <button id="findPrevBtn" class="panel-btn" title="Previous (Shift+Enter)">
-                        <span class="codicon codicon-arrow-up"></span>
-                    </button>
+        <main id="main-content">
+            <div class="panel-header">
+                <h2>Slice Profiles</h2>
 
-                    <button id="findNextBtn" class="panel-btn" title="Next (Enter)">
-                        <span class="codicon codicon-arrow-down"></span>
+                <div class="panel-header-btns">
+                    <button id="profile-filter" class="panel-btn">
+                        <span class="codicon codicon-filter" title="Show selected only"></span>
                     </button>
-
-                    <button id="stepOverRevBtn" class="panel-btn" title="Step Back Over">
-                        <span class="codicon codicon-debug-step-back"></span>
-                    </button>
-                    
-                    <button id="stepOverBtn" class="panel-btn" title="Step Over">
-                        <span class="codicon codicon-debug-step-over"></span>
+                    <button id="refresh-visuals" class="panel-btn">
+                        <span class="codicon codicon-refresh" title="Refresh Visuals"></span>
                     </button>
                 </div>
             </div>
-        </div>
+            <div class="btn-group">
+                <button id="sw-action" class="btn btn-ghost">Slice Workspace</button>
+                <button id="se-action" class="btn btn-ghost">Slice Editors</button>
+            </div>
+            <div class="content">
+                <ul class="profile-list" role="slice-list" tabindex="0" id="slice-list">
+                    {{slice_profiles}}
+                </ul>
+                <div id="profile-find" tabindex="0" class="bottom-bar">
+                    <div class="find-buttons">
+                        <span id="find_target_display"></span>
+
+                        <button id="findPrevBtn" class="panel-btn" title="Previous (Shift+Enter)">
+                            <span class="codicon codicon-arrow-up"></span>
+                        </button>
+
+                        <button id="findNextBtn" class="panel-btn" title="Next (Enter)">
+                            <span class="codicon codicon-arrow-down"></span>
+                        </button>
+
+                        <button id="stepOverRevBtn" class="panel-btn" title="Step Back Over">
+                            <span class="codicon codicon-debug-step-back"></span>
+                        </button>
+
+                        <button id="stepOverBtn" class="panel-btn" title="Step Over">
+                            <span class="codicon codicon-debug-step-over"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
 
         <script type="module" src="{{script_uri}}"></script>
         <script>

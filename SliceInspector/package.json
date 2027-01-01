@@ -45,7 +45,6 @@
                 "command": "slice-inspector.hideSlice",
                 "title": "Hide Slice"
             },
-            
             {
                 "command": "slice-inspector.findSlices",
                 "title": "Inspect Selection"
@@ -54,7 +53,6 @@
                 "command": "slice-inspector.hideSlices",
                 "title": "Disregard Selection"
             },
-
             {
                 "command": "slice-inspector.getEditorSlices",
                 "title": "Get slices from Editors"
@@ -77,7 +75,6 @@
                 "mac": "cmd+alt+h",
                 "when": "slice-inspector.isWordSelection"
             },
-
             {
                 "command": "slice-inspector.findSlices",
                 "key": "ctrl+shift+alt+f",
@@ -90,7 +87,6 @@
                 "mac": "cmd+shift+alt+h",
                 "when": "slice-inspector.isMultiLineSelection"
             },
-
             {
                 "command": "slice-inspector.filterOff",
                 "key": "ctrl+alt+l",
@@ -101,7 +97,6 @@
                 "key": "ctrl+alt+k",
                 "mac": "cmd+alt+k"
             },
-
             {
                 "command": "slice-inspector.getEditorSlices",
                 "key": "ctrl+alt+e",
@@ -164,6 +159,7 @@
         "typescript": "^5.9.2"
     },
     "dependencies": {
+        "@vscode/codicons": "^0.0.46-24",
         "@xmldom/xmldom": "^0.9.10",
         "xml2js": "^0.6.2",
         "xpath": "^0.0.34"

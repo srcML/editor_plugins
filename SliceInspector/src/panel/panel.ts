@@ -17,6 +17,17 @@ import * as path from "path";
 import Visualizer from '../utils/components/visualize';
 import ProfileWalker from '../utils/components/profileWalk';
 
+import { execFile } from 'child_process';
+async function checkDependencies(): Promise<[boolean, boolean]> {
+  function runCheck(cmd: string): Promise<boolean> {
+    return new Promise(resolve => {
+      execFile(cmd, ['-h'], { timeout: 5000 }, error => resolve(!error));
+    });
+  }
+
+  return Promise.all([runCheck('srcml'), runCheck('srcslice')]);
+}
+
 export interface SliceSearch {
     name: string,
     sline: [number, number] | null | undefined,
@@ -127,8 +138,15 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
         const scriptPath = vscode.Uri.file(
             path.join(this.ctx.extensionPath, 'src/html/js/default.js')
         );
+
         const scriptUri = this.panel.webview.asWebviewUri(scriptPath);
         fileContent = fileContent.replace("{{script_uri}}", scriptUri.toString());
+
+        const codiconsUri = this.panel.webview.asWebviewUri(vscode.Uri.joinPath(
+            this.ctx.extensionUri, 'node_modules', '@vscode', 'codicons', 'dist', 'codicon.css'
+        ));
+        fileContent = fileContent.replace('{{codicons_uri}}', codiconsUri.toString());
+
         view.webview.html = fileContent;
 
         // listen for signals from webview panel
@@ -210,6 +228,9 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
             await vscode.commands.executeCommand('slice-inspector.getAllSlices');
         } else if (data.command === "sliceEditors") {
             await vscode.commands.executeCommand('slice-inspector.getEditorSlices');
+        } else if (data.command === "checkDependencies") {
+            const [srcml, srcslice] = await checkDependencies();
+            this.panel?.webview.postMessage({ command: 'dependencies', srcml, srcslice });
         } else {
             console.error(`Unknown Command: ${data.command}`);
         }
@@ -220,43 +241,30 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
      * 
      * @param targets Array of file path strings
      */
-    async ComputeSlices( targets: Array<[string,string]> ) {
-        const [
-            result,
-            srcMLOutput,
-            srcSliceOutput
-        ] = await computeSlices(targets);
+    async ComputeSlices(targets: Array<[string, string]>) {
+        this.panel?.webview.postMessage({ command: 'slicing' });
 
-        if (result) {
+        try {
+            const [result, , srcSliceOutput] = await computeSlices(targets);
+            if (!result) return;
+
+            vscode.window.setStatusBarMessage('parsing slices');
             this.slices = await readSliceOutput(srcSliceOutput);
             if (this.slices.length === 0) {
-                vscode.window.showWarningMessage("No Slices were generated", "Ok");
+                vscode.window.showWarningMessage('No Slices were generated', 'Ok');
                 return;
             }
 
+            vscode.window.setStatusBarMessage('updating view');
             this.visualizer?.ResetPreviewer();
             this.visualizer?.ResetNotify();
-
-            if (this.panel) {
-                this.panel.webview.html = `
-                <!DOCTYPE html>
-                <html>
-                    <body>
-                        <h2 id="hero-display"></h2>
-                        <script>
-                            const t = document.getElementById("hero-display");
-                            const dots = [".","..","..."];
-                            let i = 0;
-
-                            setInterval(() => {
-                                t.textContent = "Collecting Slices" + dots[i++ % dots.length];
-                            }, 500);
-                        </script>
-                    </body>
-                </html>
-                `;
-            }
             await this.UpdateView();
+            vscode.window.setStatusBarMessage('view updated!');
+        } catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            vscode.window.showErrorMessage(`Slicing failed: ${message}`);
+        } finally {
+            this.panel?.webview.postMessage({ command: 'slicing-done' });
         }
     }
 
@@ -360,6 +368,11 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
         // inject the slice list into the webview
         fileContent = fileContent.replace("{{slice_profiles}}",sliceList);
+
+        const codiconsUri = this.panel.webview.asWebviewUri(vscode.Uri.joinPath(
+            this.ctx.extensionUri, 'node_modules', '@vscode', 'codicons', 'dist', 'codicon.css'
+        ));
+        fileContent = fileContent.replace('{{codicons_uri}}', codiconsUri.toString());
         
         // convert the path to panel.js into a vscode uri in order to load it into
         // the panel.html page
