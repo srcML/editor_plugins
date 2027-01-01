@@ -21,7 +21,7 @@ export function SendMessage(data) {
 function CheckDependencies() {
     return new Promise(resolve => {
         window.addEventListener('message', function handler({ data }) {
-            if (data.command !== 'dependencies') return;
+            if (data.command !== 'dependencies') { return; }
             window.removeEventListener('message', handler);
             resolve({ srcml: data.srcml, srcslice: data.srcslice });
         });
@@ -55,8 +55,8 @@ async function refresh() {
     const { srcml, srcslice } = await CheckDependencies();
     const ready = srcml && srcslice;
 
-    if (!srcml) showMissing('srcML', 'https://www.srcml.org/#download');
-    if (!srcslice) showMissing('srcSlice', 'https://github.com/srcML/srcSlice');
+    if (!srcml) {    showMissing('srcML', 'https://www.srcml.org/#download');      }
+    if (!srcslice) { showMissing('srcSlice', 'https://github.com/srcML/srcSlice'); }
 
     byId('ready').style.display = ready ? 'block' : 'none';
     byId('missing').style.display = ready ? 'none' : 'block';

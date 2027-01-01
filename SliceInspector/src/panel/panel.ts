@@ -66,15 +66,43 @@ async function computeSlices( targets: Array<[string,string]> ): Promise<[boolea
     }
 }
 
+async function showJsonError(file: string, content: string, err: SyntaxError) {
+    const choice = await vscode.window.showErrorMessage(
+        'Slice output is not valid JSON.',
+        'Open File'
+    );
+    if (choice !== 'Open File') { return; }
+
+    const doc = await vscode.workspace.openTextDocument(file);
+    const match = err.message.match(/position (\d+)/);
+    const offset = match
+        ? Number(match[1])
+        : err.message.includes('end of JSON') ? content.length : 0;
+    const position = doc.positionAt(offset);
+
+    await vscode.window.showTextDocument(doc, {
+        selection: new vscode.Range(position, position),
+    });
+}
+
 /**
  * Extracts Slice Profiles from srcSlice output file
  * @param srcSliceOutput srcSlice output file path
  * @returns Array of slice profiles extracted from srcSlice output file
  */
-async function readSliceOutput(srcSliceOutput:string): Promise<Array<SliceProfile>> {
+export async function readSliceOutput(srcSliceOutput:string): Promise<Array<SliceProfile>> {
     try {
         const fileContent = fs.readFileSync(srcSliceOutput, 'utf-8');
-        const slices = JSON.parse(fileContent);
+        
+        let slices;
+        try {
+            slices = JSON.parse(fileContent);
+        } catch (err) {
+            console.error('[-] (readSliceOutput|JSON.parse)', err);
+            void showJsonError(srcSliceOutput, fileContent, err as SyntaxError)
+                .catch(e => console.error('[-] (showJsonError)', e));
+            return [];
+        }
         
         if (slices && typeof slices === 'object') {
             let profiles: Array<SliceProfile> = new Array<SliceProfile>();
@@ -108,7 +136,7 @@ async function readSliceOutput(srcSliceOutput:string): Promise<Array<SliceProfil
             return [];
         }
     } catch (err) {
-        console.error(`[-] Error: ${err}`);
+        console.error("[-] (readSliceOutput)", err);
         return [];
     }
 }
@@ -120,6 +148,11 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
     private panel: vscode.WebviewView|undefined;
     private ctx: vscode.ExtensionContext;
     private panelActive: boolean = false;
+
+    private panelReady!: () => void;
+    public readonly ready = new Promise<void>(resolve => {
+        this.panelReady = resolve;
+    });
 
     private visualizer:Visualizer|undefined;
     private walker:ProfileWalker = new ProfileWalker();
@@ -158,6 +191,8 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
             },
             undefined
         );
+        
+        this.panelReady();
     };
 
     constructor(context: vscode.ExtensionContext) {
@@ -181,7 +216,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
             const slice:SliceProfile|undefined = this.slices.find(sp => {
                 return sp.sliceId === sliceId;
             });
-            if (!slice) return;
+            if (!slice) { return; }
 
             this.UpdateWalker(slice);
 
@@ -193,11 +228,9 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
             await this.visualizer?.RemoveSliceMarkup(color);
             await this.visualizer?.RenderBackgrounds();
 
-            console.log(`[!] Remove Highlight for -> ${data.sliceId}`);
-
             // remove profile from walker
             this.walker.popProfile(this.slices.find(s => s.sliceId === data.sliceId));
-            if (this.walker.activeCount() > 0) return;
+            if (this.walker.activeCount() > 0) { return; }
 
             // hide the walker visual in the webview panel
             this.panel?.webview.postMessage({
@@ -232,7 +265,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
             const [srcml, srcslice] = await checkDependencies();
             this.panel?.webview.postMessage({ command: 'dependencies', srcml, srcslice });
         } else {
-            console.error(`Unknown Command: ${data.command}`);
+            console.error(`[-] Unknown Command: ${data.command}`);
         }
     }
 
@@ -246,7 +279,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
         try {
             const [result, , srcSliceOutput] = await computeSlices(targets);
-            if (!result) return;
+            if (!result) { return; }
 
             vscode.window.setStatusBarMessage('parsing slices');
             this.slices = await readSliceOutput(srcSliceOutput);
@@ -275,7 +308,7 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
      */
     async Reload() {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (Reload) Webview Panel not defined");
             return;
         }
 
@@ -413,14 +446,14 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
     private UpdateWalker(sp: SliceProfile, sline: [number, number] | undefined = undefined) {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (UpdateWalker) Webview Panel not defined");
             return;
         }
 
         this.walker.setPanel(this.panel);
         this.walker.pushProfile(sp, sline);
         
-        if (!sline) sline = sp.getDecl();
+        if (!sline) { sline = sp.getDecl(); }
 
         const targetString = `${sp.sliceData.name} ${sline[0]}:${sline[1]} ${sp.identifier}`;
         console.log(`[*] Find Target String -> ${targetString}`);
@@ -435,13 +468,13 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
     async FindSlice(data: SliceSearch) {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (FindSlice) Webview Panel not defined");
             return;
         }
 
         const { name, sline, file } = data;
-        if (!sline) return;
-        if (this.slices.length === 0) return;
+        if (!sline) { return; }
+        if (this.slices.length === 0) { return; }
 
         const sp = await this.FindSliceFromSline(name, file, sline);
         if (!sp) {
@@ -468,16 +501,16 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
 
     async HideSlice(data: SliceSearch) {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (HideSlice) Webview Panel not defined");
             return;
         }
 
         const { name, sline, file } = data;
-        if (!sline) return;
-        if (this.slices.length === 0) return;
+        if (!sline) { return; }
+        if (this.slices.length === 0) { return; }
 
         const sp = await this.FindSliceFromSline(name, file, sline);
-        if (!sp) return;
+        if (!sp) { return; }
 
         console.log(`Hiding Slice Id -> ${sp.sliceId}`);
 
@@ -495,16 +528,19 @@ export class SrcSlicePanel implements vscode.WebviewViewProvider {
     }
 
     async SendEditNotify() {
-        if (this.slices.length === 0) return;
+        if (this.slices.length === 0) { return; }
         await this.visualizer?.SendEditNotify();
     }
 
     HasProfiles() { return this.slices.length > 0; }
+    GetSlices() { return this.slices; }
+    
     GetProfileWalker() { return this.walker; }
+    GetProfileVisualizer() { return this.visualizer; }
 
     RefreshVisuals() {
         if (!this.panel) {
-            console.error("Webview Panel not defined");
+            console.error("[-] (RefreshVisuals) Webview Panel not defined");
             return;
         }
 

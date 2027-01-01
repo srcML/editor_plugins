@@ -254,7 +254,7 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.window.onDidChangeActiveTextEditor(updateSelectionContext)
     );
 
-    let SlicePanel: SrcSlicePanel = new SrcSlicePanel(context);
+    const SlicePanel: SrcSlicePanel = new SrcSlicePanel(context);
 
     // subscribe an event to open the slice-viewer activity panel
     context.subscriptions.push(
@@ -276,6 +276,7 @@ export function activate(context: vscode.ExtensionContext) {
         async () => {
             const editor = vscode.window.activeTextEditor;
             if (!editor) {
+                vscode.window.showErrorMessage("No Editors are Active!");
                 return;
             }
 
@@ -290,11 +291,6 @@ export function activate(context: vscode.ExtensionContext) {
 
     let getAllSlices = vscode.commands.registerCommand("slice-inspector.getAllSlices",
         async () => {
-            const editor = vscode.window.activeTextEditor;
-            if (!editor) {
-                return;
-            }
-
             // gets the absolute file paths all files in the workspace
             let targets: Array<[string,string]> = await getWorkspaceTargets();
             
@@ -425,6 +421,8 @@ export function activate(context: vscode.ExtensionContext) {
         }
     );
     context.subscriptions.push(filterOff);
+
+    return { SlicePanel };
 }
 
 // This method is called when your extension is deactivated

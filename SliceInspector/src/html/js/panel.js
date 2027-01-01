@@ -30,7 +30,7 @@ export function HandleKeyboard() {
         
         if (altDown) {
             // keep the focus on the panel
-            if (e.key === 'k' || e.key === 'l') sliceList.focus();
+            if (e.key === 'k' || e.key === 'l') { sliceList.focus(); }
 
             if (e.key === 'k') {
                 // hide list entries
@@ -83,11 +83,11 @@ export function HandleKeyboard() {
         if (e.key === 'Enter' || e.key === ' ') {
             if (shiftDown) {
                 // prev
-                console.log("Find Prev Instance")
+                console.log("Find Prev Instance");
                 GetLastOccurrance();
             } else {
                 // next
-                console.log("Find Next Instance")
+                console.log("Find Next Instance");
                 GetNextOccurrance();
             }
         } else if (e.key === 'Escape') {
@@ -151,7 +151,7 @@ export function HandleMouse() {
         
         // find attached span element
         const btnIcon = profileFilterBtn.children.item(0);
-        if (!btnIcon) return;
+        if (!btnIcon) { return; }
         
         if (btnIcon.classList.contains("codicon-filter")) {
             btnIcon.classList.remove("codicon-filter");

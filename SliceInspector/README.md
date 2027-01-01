@@ -15,7 +15,7 @@ This is a srcML tool extension built using npm and node, ensure you have the fol
 
 ## Compile Extension
 If you have npm, srcML, and srcSlice installed on your system do the following
-```bash
+```console
 # Install project dependencies
 npm install
 
@@ -26,41 +26,59 @@ npx @vscode/vsce package
 code --install-extension VSIX_FILE
 ```
 
-## Keyboard Bindings
+## Keyboard Shortcuts
+
+On macOS, use <kbd>Cmd</kbd> wherever <kbd>Ctrl</kbd> is shown.
+
+### Slicing
+
+| Action | Description | Shortcut |
+| --- | --- | --- |
+| Slice Workspace | Slice the entire workspace | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>A</kbd> |
+| Slice Editors | Slice only the open editor tabs | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>E</kbd> |
+
+### Finding and Hiding
+
+| Action | Shortcut |
+| --- | --- |
+| Find Slice | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> |
+| Hide Slice | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd> |
+| Find Multiple Slices^ | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> |
+| Hide Multiple Slices^ | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd> |
+
+Actions with `^` are performed against a highlighted selection.
+
+### View
+
+| Action | Shortcut |
+| --- | --- |
+| Refresh Visuals | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> |
+| Show Selected Only | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> |
+| Show All Entries | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> |
+
+## Test Suite
+
+Tests use [Mocha](https://mochajs.org/) with VS Code's official test runner (`@vscode/test-cli`), so they run inside a real VS Code instance with access to the extension API.
+
+### Running the tests
+
+```console
+npm install
+npm test
 ```
-Refresh Visuals
-    Windows/Linux: Ctrl + Shift + R
-    macOS: Cmd + Shift + R
 
-Find Slice
-    Windows/Linux: Ctrl + Alt + F
-    macOS: Cmd + Alt + F
+The project is compiled first. The initial run also downloads a copy of VS Code into `.vscode-test/`, so it needs an internet connection.
 
-Hide Slice
-    Windows/Linux: Ctrl + Alt + H
-    macOS: Cmd + Alt + H
+### Writing tests
 
-Find Multiple Slice
-    Windows/Linux: Ctrl + Shift + Alt + F
-    macOS: Cmd + Shift + Alt + F
+Add files ending in `.test.ts` under `src/test/`. They compile to `out/test/`, where the runner picks them up (see `.vscode-test.mjs`).
 
-Hide Multiple Slice
-    Windows/Linux: Ctrl + Shift + Alt + H
-    macOS: Cmd + Shift + Alt + H
+```typescript
+import * as assert from 'assert';
 
-Filter Only Selected
-    Windows/Linux: Ctrl + Alt + K
-    macOS: Cmd + Alt + K
-
-Show All Entries
-    Windows/Linux: Ctrl + Alt + L
-    macOS: Cmd + Alt + L
-
-Get Editor Slices (Slice only from active editors/tabs)
-    Windows/Linux: Ctrl + Alt + E
-    macOS: Cmd + Alt + E
-
-Get All Slices (Slice the entire workspace)
-    Windows/Linux: Ctrl + Alt + A
-    macOS: Cmd + Alt + A
+suite('My Feature', () => {
+    test('does the expected thing', () => {
+        assert.strictEqual(1 + 1, 2);
+    });
+});
 ```

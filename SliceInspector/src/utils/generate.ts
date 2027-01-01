@@ -62,6 +62,7 @@ export async function srcML(
     targets: Array<[string,string]>
 ): Promise<[boolean,[string,string]]> {
     if (targets.length === 0) {
+        console.error("[-] (srcML) No targets were provided");
         return [false, ["",""]];
     };
 
@@ -139,13 +140,13 @@ export async function srcML(
         await new Promise<void>((resolve, reject) => {
             // create srcML archive the tmp area where we copied target files
             // this way if we are slicing multiple-files we srcML all targets
-            const process = spawn('srcml', [tmpBase, '-o', outfile, '-r', '--position', '--hash']);
+            const process = spawn('srcml', [tmpBase, '-o', outfile, '-r', '--position', '--hash', '--tabs=1']);
 
             // error occured
             process.on("error", (err) => {
                 vscode.window.setStatusBarMessage('Error occured running srcML!');
-                console.error(`Error: ${err.message}`);
-                reject(new Error('Error occured running srcML!'));
+                console.error("[-] srcml process ran into an error");
+                reject(new Error(`Error occured running srcML! [${err.message}]`));
                 return [false,["",""],""];
             });
 
@@ -156,7 +157,7 @@ export async function srcML(
                     resolve();
                 } else {
                     vscode.window.setStatusBarMessage('srcML failed!');
-                    console.error(`Failed with code: ${code}`);
+                    console.error(`[-] (srcML) Failed with code: ${code}`);
                     reject(new Error('srcML failed!'));
                     return [false,["",""],""];
                 }
@@ -165,8 +166,8 @@ export async function srcML(
 
         return [true, [tmpBase, outfile]];
     } catch (err: any) {
-        vscode.window.setStatusBarMessage(`Error: ${err.message}`);
-        console.error(`Error: ${err.message}`);
+        vscode.window.setStatusBarMessage(err.message);
+        console.error(`[-] (srcML) ${err.message}`);
         return [false,["",""]];
     }
 }
@@ -185,7 +186,7 @@ export async function getFileHash(
         });
 
         function findUnit(unit: any): string | null {
-            if (!unit) return null;
+            if (!unit) { return null; }
 
             // if the unit tag contains attributes
             // look into the values
@@ -203,7 +204,7 @@ export async function getFileHash(
                 if (Array.isArray(unit.unit)) {
                     for (const child of unit.unit) {
                         const found = findUnit(child);
-                        if (found) return found;
+                        if (found) { return found; }
                     }
                 } else {
                     return findUnit(unit.unit);
@@ -217,7 +218,7 @@ export async function getFileHash(
         return hash || "";
 
     } catch (err: any) {
-        console.error(`Error: ${err.message}`);
+        console.error(`[-] (getFileHash) ${err.message}`);
         return "";
     }
 }
@@ -244,76 +245,91 @@ export function getBackupPath() { return backupPath; }
  * @returns srcSlice output file path
  */
 export async function srcSlice(srcMLInput: string): Promise<[boolean, string]> {
-    // check if srcslice is installed
-    await new Promise<void>((resolve, reject) => {
-        const check = spawn('srcslice', ['-h']);
+    try {
+        // check if srcslice is installed
+        await new Promise<void>((resolve, reject) => {
+            const check = spawn('srcslice', ['-h']);
 
-        check.on('error', (err) => {
-            vscode.window.showInformationMessage(
-                'srcSlice not installed!',
-                'Download',
-                'Maybe Later'
-            ).then(selection => {
-                if (selection === 'Download') {
-                    const url = vscode.Uri.parse('https://github.com/srcML/srcSlice');
-                    vscode.env.openExternal(url);
-                }
-            });
-            vscode.window.setStatusBarMessage('Could not locate srcSlice');
-            reject(new Error('srcSlice not installed!'));
-            return [false, ""];
-        });
-
-        check.on('close', (code) => {
-            if (code === 0) { resolve(); }
-            else {
+            check.on('error', (err) => {
+                vscode.window.showInformationMessage(
+                    'srcSlice not installed!',
+                    'Download',
+                    'Maybe Later'
+                ).then(selection => {
+                    if (selection === 'Download') {
+                        const url = vscode.Uri.parse('https://github.com/srcML/srcSlice');
+                        vscode.env.openExternal(url);
+                    }
+                });
+                vscode.window.setStatusBarMessage('Could not locate srcSlice');
                 reject(new Error('srcSlice not installed!'));
                 return [false, ""];
-            }
+            });
+
+            check.on('close', (code) => {
+                if (code === 0) { resolve(); }
+                else {
+                    reject(new Error('srcSlice not installed!'));
+                    return [false, ""];
+                }
+            });
         });
-    });
-    
-    const srcSliceOutput = srcMLInput.slice(0, -3) + 'json';
+        
+        const srcSliceOutput = srcMLInput.slice(0, -3) + 'json';
 
-    // good for handling multiple updates
-    vscode.window.setStatusBarMessage('Running srcSlice...');
-    
-    // run srcSlice against the input and generate JSON output file
-    await new Promise<void>((resolve, reject) => {
-        const proc = spawn('srcslice', [srcMLInput, '-o', srcSliceOutput]);
+        // good for handling multiple updates
+        vscode.window.setStatusBarMessage('Running srcSlice...');
+        
+        // run srcSlice against the input and generate JSON output file
+        await new Promise<void>((resolve, reject) => {
+            const proc = spawn('srcslice', [srcMLInput, '-o', srcSliceOutput]);
 
-        // read stdout/stderr to prevent hanging
-        proc.stdout.on('data', (data) => {});
-        proc.stderr.on('data', (data) => {});
+            // read stdout/stderr to prevent hanging
+            proc.stdout.on('data', (data) => {});
+            proc.stderr.on('data', (data) => {});
 
-        proc.on('error', (err) => {
-            vscode.window.setStatusBarMessage('Error occured running srcSlice!');
-            console.error(`Error: ${err.message}`);
-            reject(new Error('Error occured running srcSlice!'));
-            return [false, ""];
-        });
-
-        proc.on('close', (code) => {
-            if (code === 0) {
-                resolve();
-            } else {
-                vscode.window.setStatusBarMessage('srcSlice failed!');
-                console.error(`Failed with code: ${code}`);
-                reject(new Error('srcSlice failed!'));
+            proc.on('error', (err) => {
+                vscode.window.setStatusBarMessage('Error occured running srcSlice!');
+                console.error("[-] srcslice process ran into an error");
+                reject(new Error(`Error occured running srcSlice! [${err.message}]`));
                 return [false, ""];
-            }
+            });
+
+            proc.on('close', (code) => {
+                if (code === 0) {
+                    resolve();
+                } else {
+                    vscode.window.setStatusBarMessage('srcSlice failed!');
+                    console.error(`[-] (srcSlice) Failed with code: ${code}`);
+                    reject(new Error('srcSlice failed!'));
+                    return [false, ""];
+                }
+            });
         });
-    });
 
-    vscode.window.setStatusBarMessage(`srcSlice output → ${srcSliceOutput}`);
+        vscode.window.setStatusBarMessage(`srcSlice output → ${srcSliceOutput}`);
 
-    return [true, srcSliceOutput];
+        return [true, srcSliceOutput];
+    } catch (err: any) {
+        vscode.window.setStatusBarMessage(err.message);
+        console.error(`[-] (srcSlice) ${err.message}`);
+        return [false, ""];
+    }
 }
 
 //#############################################################################
 //      General Generation
 //#############################################################################
 
+/**
+ * Uses the document specified by the uri to find the end position
+ * of the identifier that begins at a given line:column
+ * 
+ * @param uri 
+ * @param line 
+ * @param column 
+ * @returns 
+ */
 async function getEndPosition(
     uri: vscode.Uri, line: number, column: number
 ): Promise<[number, number] | null> {

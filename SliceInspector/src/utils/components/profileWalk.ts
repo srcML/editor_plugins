@@ -24,7 +24,7 @@ export default class ProfileWalker {
     constructor() {}
 
     setPanel(panel: vscode.WebviewView) {
-        if (this.slicePanel) return; // only need to set this once
+        if (this.slicePanel) { return; } // only need to set this once
         this.slicePanel = panel;
     }
 
@@ -53,7 +53,7 @@ export default class ProfileWalker {
 
     pushProfile(sp: SliceProfile, sline: [number, number] | undefined = undefined) {
         // do not insert duplicates
-        if (this.profiles.find(p => p === sp)) return;
+        if (this.profiles.find(p => p === sp)) { return; }
         console.log('[*] Adding Profile');
 
         this.profiles.push(sp);
@@ -66,7 +66,7 @@ export default class ProfileWalker {
         }
         
         // update index on new push
-        if (!sline) return;
+        if (!sline) { return; }
         // find command will send a sline based on selectedText
         // cursor is moved to that position
         this.slineIndex = sp.slines.findIndex(s => {
@@ -74,11 +74,11 @@ export default class ProfileWalker {
         });
     }
     popProfile(sp: SliceProfile|undefined) {
-        if (!sp) return;
+        if (!sp) { return; }
         console.log('[*] Removing Profile');
 
         const pos = this.profiles.findIndex(p => p === sp);
-        if (pos === -1) return;
+        if (pos === -1) { return; }
 
         this.profiles.splice(pos, 1);
 
@@ -114,10 +114,10 @@ export default class ProfileWalker {
     }
 
     private moveCursor(pos: LinePosition|undefined) {
-        if (!pos) return;
+        if (!pos) { return; }
 
         const editor = vscode.window.activeTextEditor;
-        if (!editor) return;
+        if (!editor) { return; }
 
         // vscode position has an offset compared to stored position data
         const newCurPos = new vscode.Position(pos.line+1, pos.column+1);
@@ -149,7 +149,7 @@ export default class ProfileWalker {
      */
     private async repositionCursor() {
         const sline = this.profiles[this.profileIndex].slines.at(this.slineIndex);
-        if (!sline) return;
+        if (!sline) { return; }
 
         const [ file, start, end ] = sline;
         await this.changeEditor(file);

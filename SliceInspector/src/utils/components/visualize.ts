@@ -18,6 +18,7 @@ export default class Visualizer {
     private ctx: vscode.ExtensionContext;
 
     private sliceColors: Map<string, Array<HighLight>> = new Map<string, Array<HighLight>>();
+    GetHighlights() { return this.sliceColors; }
 
     private lineGroups: Map<vscode.TextEditor, Set<number>> = new Map<vscode.TextEditor, Set<number>>();
     private lineBackgrounds: Map<vscode.TextEditor, HighLight> = new Map<vscode.TextEditor, HighLight>();
@@ -74,7 +75,7 @@ export default class Visualizer {
         this.sendAlert = true;
     }
     async SendEditNotify() {
-        if (!this.sendAlert) return;
+        if (!this.sendAlert) { return; }
         this.sendAlert = false;
 
         const getMilli = (seconds:number) => {
@@ -87,7 +88,7 @@ export default class Visualizer {
             // set a cooldown before sending the alert again
             // as a periodic reminder
             this.periodAlert = setInterval(() => { this.sendAlert = true; }, getMilli(5));
-        }
+        };
 
         const notifyBox = vscode.window.showInformationMessage(
             "Edits may invalidate slices, slice recomputation may be needed",
@@ -128,7 +129,7 @@ export default class Visualizer {
         if (!colorPresent) {
             await this.ApplySliceMarkup(highLightColor, slice);
         } else {
-            console.log("[!] Reapplying Highlights");
+            console.log("[!] Reapplying Highlights:", highLightColor);
             const sliceHighLights = this.sliceColors.get(highLightColor);
             sliceHighLights?.forEach(highLight => {
                 vscode.window.visibleTextEditors.forEach(async (editor) => {
@@ -173,7 +174,7 @@ export default class Visualizer {
         color:string,
         slice:SliceProfile
     ) {
-        if (!slice) return;
+        if (!slice) { return; }
 
         // files in this set are in the context of the editor workspace
         slice.containedFiles.forEach(async (file) => {
@@ -206,12 +207,15 @@ export default class Visualizer {
                         const t_editor = await vscode.window.showTextDocument(readOnlyEditor.textDoc, { preview: false, preserveFocus: true });
                         t_editor.setDecorations(dec, ranges);
                         highLight.setRecentEditor(t_editor);
+                    } else {
+                        console.log("[-] (ApplySliceMarkup) Failed to find read-only editor");
                     }
                 } catch (e) {
-                    console.error(`[VISUALIZE] ${e}`);
+                    console.error(`[-] [VISUALIZE] ${e}`);
                 }
                 
                 // save reference to ranges to be used if reapplication is needed
+                console.log("[~] (ApplySliceMarkup) ranges applied");
                 highLight.setRanges(ranges);
             }
 
@@ -226,10 +230,10 @@ export default class Visualizer {
 //-----------------------------------------------------------------------------
 
     private async RemoveLineMarkups(highLight: HighLight) {
-        if (!highLight) return;
+        if (!highLight) { return; }
 
         const editor = highLight.getRecentEditor();
-        if (!editor) return;
+        if (!editor) { return; }
 
         const ranges = highLight.getRanges();
         for (const range of ranges) {
@@ -246,7 +250,7 @@ export default class Visualizer {
         for (const sliceHighLights of this.sliceColors.values()) {
             for (const sliceHighLight of sliceHighLights) {
                 const editor = sliceHighLight.getRecentEditor();
-                if (!editor) continue;
+                if (!editor) { continue; }
                 
                 for (const range of sliceHighLight.getRanges()) {
                     const line = range.start.line;
@@ -364,8 +368,7 @@ export default class Visualizer {
                 for (const a_r of a.getRanges()) {
                     for (const b_r of b.getRanges()) {
                         // return true at the first matching range discovered
-                        if (a_r.isEqual(b_r))
-                            return true;
+                        if (a_r.isEqual(b_r)) { return true; }
                     }
                 }
                 return false;
@@ -375,7 +378,7 @@ export default class Visualizer {
                 for (const b of S) {
                     // if any highlight pair (a,b) do not intersect
                     // return false
-                    if (!hasIntersection(a, b)) return false;
+                    if (!hasIntersection(a, b)) { return false; }
                 }
                 // a shares an intersection with all elements of set S
                 return true;
@@ -383,7 +386,7 @@ export default class Visualizer {
 
             const isUniqueGroup = (g: Set<HighLight>): boolean => {
                 for (const G of this.overlapGroups) {
-                    if (g === G) return false;
+                    if (g === G) { return false; }
                 }
                 return true;
             };
@@ -455,7 +458,7 @@ export default class Visualizer {
 
                 this.rangeIntersections.push(new Set<vscode.Range>(S));
             });
-        }
+        };
         generateIntersections();
 
         // create a new set of highlight color toggling workers
@@ -477,7 +480,7 @@ export default class Visualizer {
         for (let i = 0; i < this.overlapGroups.length; i++) {
             const group = this.overlapGroups[i];
             const intersection = this.rangeIntersections[i];
-            if (!intersection) continue;
+            if (!intersection) { continue; }
 
             this.swappers.push(
                 new ColorToggle(group, intersection)

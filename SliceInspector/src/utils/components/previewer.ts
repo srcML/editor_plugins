@@ -160,7 +160,7 @@ export default class Previewer {
                     baseDoc: key
                 });
             } catch (e) {
-                console.error(`[PREVIEWER] ${e}`);
+                console.error(`[-] [PREVIEWER] ${e}`);
                 return undefined;
             }
         }
